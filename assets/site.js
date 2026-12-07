@@ -51,3 +51,35 @@ document.getElementById('notify-form')?.addEventListener('submit',e=>e.preventDe
   if (document.readyState==='loading') document.addEventListener('DOMContentLoaded', loadCart);
   else loadCart();
 })();
+
+/* SCC analytics hook — privacy-friendly, no-op until a provider is configured.
+   Set window.SCC_ANALYTICS = { provider: 'cloudflare' | 'goatcounter' | 'plausible', ... }
+   (e.g. via a small inline config) to enable. Nothing is loaded or sent by default:
+   no cookies, no third-party requests, no accounts connected. */
+(function () {
+  'use strict';
+  if (window.sccTrack) return;
+  var cfg = window.SCC_ANALYTICS || null;
+  var queue = [];
+  function send(name, props) {
+    if (!cfg || !cfg.provider) { queue.push([name, props]); return; }
+    try {
+      if (cfg.provider === 'plausible' && typeof window.plausible === 'function') {
+        window.plausible(name, props ? { props: props } : undefined);
+      } else if (cfg.provider === 'goatcounter' && window.goatcounter && typeof window.goatcounter.count === 'function') {
+        window.goatcounter.count({ path: name, title: name, event: true });
+      }
+      /* Cloudflare Web Analytics is page-view only; custom events are not supported. */
+    } catch (e) {}
+  }
+  window.sccTrack = send;
+  window.sccTrackQueue = queue;
+  /* Outbound clicks to booking (Hospitable) and shop checkout (Shopify) — recorded only if a provider is set. */
+  document.addEventListener('click', function (e) {
+    var a = e.target && e.target.closest && e.target.closest('a[href]');
+    if (!a) return;
+    var href = a.href || '';
+    if (/hospitable\.com|hsptb\.com/i.test(href)) send('outbound_booking', { url: href });
+    else if (/myshopify\.com|shopify\.com/i.test(href)) send('outbound_checkout', { url: href });
+  }, true);
+})();

@@ -1,2 +1,5 @@
 User-agent: *
-Disallow: /
+Allow: /
+Disallow: /guide/
+
+Sitemap: https://www.sonorancountryclub.com/sitemap.xml
